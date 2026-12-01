@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gummy Galaxy - Candy Crush</title>
 <link rel="stylesheet" href="style.css">
-<!-- Playgama Bridge SDK - HEAD WALA -->
-<script src="https://cdn.playgama.com/sdk/v1/js/bridge.js"></script>
+<script src="https://bridge.playgama.com/v1/stable/playgama-bridge.js"></script>
 </head>
 <body>
 <div class="app">
@@ -18,25 +17,20 @@
       <div class="stat"><span>MOVES</span><b id="movesTxt">25</b></div>
     </div>
   </div>
-  
   <div class="progress-wrap">
     <div class="progress-bar"><div id="progressFill"></div></div>
     <div class="target">Target: <b id="targetTxt">800</b></div>
   </div>
-
   <div class="board-container">
     <div id="board" class="board"></div>
     <div id="combo" class="combo">COMBO x2!</div>
   </div>
-
   <div class="bottom-panel">
     <div class="controls">
       <button id="hintBtn">💡 Hint</button>
       <button id="shuffleBtn">🔀 Shuffle</button>
     </div>
   </div>
-
-  <!-- Level Complete Modal -->
   <div id="levelModal" class="modal hidden">
     <div class="modal-card">
       <div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
@@ -45,8 +39,6 @@
       <button id="nextBtn" class="primary-btn">Next Level 🚀</button>
     </div>
   </div>
-
-  <!-- Level Locked Modal - Now Free Unlock -->
   <div id="lockedModal" class="modal hidden">
     <div class="modal-card locked-card">
       <div class="lock-icon">🔒</div>
@@ -56,23 +48,15 @@
       <button id="unlockBtn" class="primary-btn reward-btn">🔓 Unlock Now</button>
     </div>
   </div>
-
   <div id="toast" class="toast"></div>
 </div>
-
-<!-- Playgama Bridge Initialize - BODY WALA -->
 <script>
-  window.addEventListener('load', function() {
-    if (window.bridge) {
-      bridge.initialize().then(function() {
-        console.log('Playgama Bridge Ready!');
-      }).catch(function(e) {
-        console.log('Bridge init failed, game still runs', e);
-      });
-    }
-  });
+  if (window.bridge) {
+    bridge.initialize().then(() => {
+      console.log('Playgama Bridge Ready!');
+    });
+  }
 </script>
-
 <script src="game.js"></script>
 </body>
 </html>
