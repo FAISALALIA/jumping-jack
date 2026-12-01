@@ -30,29 +30,19 @@ function showInterstitialAd(callback){
 }
 
 function showRewardedAd(onSuccess){
-  try{
-    if(window.bridge && bridge.advertisement){
-      bridge.advertisement.showRewarded().then((res)=>{
-        // Sirf 'closed' / 'skipped' aaye to hi reward MAT do
-        // Baaki sab case me - completed, rewarded, empty, undefined - reward DO
-        if(res === 'closed' || res === 'skipped' || (res && res.state === 'closed') || (res && res.state === 'skipped')){
-          document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
-          showToast('Ad pura dekho, reward nahi mila!');
-        } else {
-          onSuccess();
-        }
-      }).catch(()=>{
-        document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
-        showToast('Ad nahi chala, try again!');
-      });
+  document.getElementById('unlockBtn').textContent = '⏳ Loading Ad...';
+  bridge.advertisement.showRewarded().then((res)=>{
+    // Sirf jab ad beech me band ho, tabhi roko
+    // Baaki har case me - pura dekha, khaali aaya, kuch bhi aaya - UNLOCK KAR DO
+    if(res === 'closed' || res === 'skipped'){
+      document.getElementById('unlockBtn').textContent = '🔓 Unlock Now';
+      showToast('Ad pura dekho!');
     } else {
-      document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
-      showToast('Ad nahi chala!');
+      onSuccess(); // <-- Ye hi Level 5 kholega
     }
-  }catch(e){
-    document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
-    showToast('Ad nahi chala!');
-  }
+  }).catch(()=>{
+    document.getElementById('unlockBtn').textContent = '🔓 Unlock Now';
+  });
 }
 
 function onUnlockSuccess(){lockedModal.classList.add('hidden');level++;initGame();showToast('🔓 Galaxy Unlocked! +50 Moves');moves+=50;updateUI();}
