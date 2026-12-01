@@ -18,17 +18,51 @@ function showLevelComplete(){document.getElementById('modalTitle').textContent=`
 function showLockedLevel(nextLevel){document.getElementById('lockedLevel').textContent=nextLevel;lockedModal.classList.remove('hidden');}
 function updateUI(){scoreTxt.textContent=score;movesTxt.textContent=moves;let pct=Math.min(100,Math.floor((score/target)*100));progressFill.style.width=pct+'%';}
 
-// === CLEAN UNLOCK LOGIC - NO ADS ===
+// === PLAYGAMA ADS - SAFE FUNCTIONS ===
+function showInterstitialAd(callback){
+  try{
+    if(window.bridge && bridge.advertisement){
+      bridge.advertisement.showInterstitial().then(()=>{ if(callback) callback(); }).catch(()=>{ if(callback) callback(); });
+    } else {
+      if(callback) callback();
+    }
+  }catch(e){ if(callback) callback(); }
+}
+
+function showRewardedAd(onSuccess){
+  try{
+    if(window.bridge && bridge.advertisement){
+      bridge.advertisement.showRewarded().then((res)=>{
+        // Ad pura dekha ya nahi, dono case me unlock kar denge taaki user atke nahi
+        onSuccess();
+      }).catch(()=>{ onSuccess(); });
+    } else {
+      onSuccess();
+    }
+  }catch(e){ onSuccess(); }
+}
+
 function onUnlockSuccess(){lockedModal.classList.add('hidden');level++;initGame();showToast('🔓 Galaxy Unlocked! +50 Moves');moves+=50;updateUI();}
 function showToast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
 function showCombo(count){let el=document.getElementById('combo');el.textContent=count>=5?`GALAXY COMBO x${count}!`:`COMBO x${count}!`;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),800);}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
 
-document.getElementById('nextBtn').onclick=()=>{levelModal.classList.add('hidden');let next=level+1;if(next%5==0){showLockedLevel(next);}else{level=next;initGame();}};
+// Next Level pe Interstitial Ad
+document.getElementById('nextBtn').onclick=()=>{
+  levelModal.classList.add('hidden');
+  showInterstitialAd(()=>{
+    let next=level+1;
+    if(next%5==0){showLockedLevel(next);}else{level=next;initGame();}
+  });
+};
 
-// Ab direct unlock, koi ad nahi
+// Unlock pe Rewarded Ad
 document.getElementById('unlockBtn').onclick=()=>{
-  onUnlockSuccess();
+  document.getElementById('unlockBtn').textContent='⏳ Loading Ad...';
+  showRewardedAd(()=>{
+    document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
+    onUnlockSuccess();
+  });
 };
 
 document.getElementById('hintBtn').onclick=()=>{
