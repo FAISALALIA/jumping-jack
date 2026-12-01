@@ -1,257 +1,99 @@
-// ===== GUMMY GAME - FULL JS v2.4.4 FIXED =====
-let bridge = window.bridge || null;
-let level = 1;
-let score = 0;
-let moves = 20;
-let targetScore = 500;
-let board = [];
-let selected = null;
-let isLockedLevel = false;
-let unlockedLevels = JSON.parse(localStorage.getItem('unlockedLevels') || '[]');
-
-const CANDIES = ['🍬','🍭','🍫','🍩','🍪','🧁'];
 const BOARD_SIZE = 8;
+const CANDY_TYPES = 6;
+const CANDY_EMOJIS = ['🍓','🍏','💎','🍋','🍇','💧'];
+let board = [], selected = null, score = 0, level = 1, moves = 25, target = 800, isSwapping = false;
+const boardEl = document.getElementById('board');
+const scoreTxt = document.getElementById('scoreTxt'), movesTxt = document.getElementById('movesTxt'), levelTxt = document.getElementById('levelTxt'), targetTxt = document.getElementById('targetTxt'), progressFill = document.getElementById('progressFill'), levelModal = document.getElementById('levelModal'), lockedModal = document.getElementById('lockedModal');
 
-// ===== BRIDGE INIT =====
-async function initBridge(){
+function initGame(){score=0;moves=25+(level-1)*2;target=800+(level-1)*400;targetTxt.textContent=target;levelTxt.textContent=level;updateUI();createBoard();renderBoard();showToast(`Level ${level} - Galaxy ${level}`);}
+function createBoard(){board=[];for(let r=0;r<BOARD_SIZE;r++){let row=[];for(let c=0;c<BOARD_SIZE;c++){let type;do{type=Math.floor(Math.random()*CANDY_TYPES);}while((c>=2&&row[c-1]==type&&row[c-2]==type)||(r>=2&&board[r-1][c]==type&&board[r-2][c]==type));row.push(type);}board.push(row);}}
+function renderBoard(){boardEl.innerHTML='';for(let r=0;r<BOARD_SIZE;r++)for(let c=0;c<BOARD_SIZE;c++){let div=document.createElement('div');div.className=`candy type-${board[r][c]}`;div.textContent=CANDY_EMOJIS[board[r][c]];div.dataset.r=r;div.dataset.c=c;div.onclick=()=>onCandyClick(r,c);if(selected&&selected.r==r&&selected.c==c)div.classList.add('selected');boardEl.appendChild(div);}}
+function onCandyClick(r,c){if(isSwapping)return;if(!selected){selected={r,c};renderBoard();return;}let dr=Math.abs(selected.r-r),dc=Math.abs(selected.c-c);if((dr==1&&dc==0)||(dr==0&&dc==1)){swapAndCheck(selected.r,selected.c,r,c);selected=null;}else{selected={r,c};renderBoard();}}
+async function swapAndCheck(r1,c1,r2,c2){isSwapping=true;swap(r1,c1,r2,c2);renderBoard();await sleep(200);let matches=findAllMatches();if(matches.length==0){swap(r1,c1,r2,c2);renderBoard();isSwapping=false;showToast('No match!');return;}moves--;updateUI();await processMatches(matches);while(true){let m=findAllMatches();if(m.length==0)break;await processMatches(m);}checkGameState();isSwapping=false;}
+function swap(r1,c1,r2,c2){let t=board[r1][c1];board[r1][c1]=board[r2][c2];board[r2][c2]=t;}
+function findAllMatches(){let matched=new Set();for(let r=0;r<BOARD_SIZE;r++){let count=1;for(let c=1;c<BOARD_SIZE;c++){if(board[r][c]==board[r][c-1])count++;else{if(count>=3)for(let k=c-count;k<c;k++)matched.add(`${r},${k}`);count=1;} }if(count>=3)for(let k=BOARD_SIZE-count;k<BOARD_SIZE;k++)matched.add(`${r},${k}`);}for(let c=0;c<BOARD_SIZE;c++){let count=1;for(let r=1;r<BOARD_SIZE;r++){if(board[r][c]==board[r-1][c])count++;else{if(count>=3)for(let k=r-count;k<r;k++)matched.add(`${k},${c}`);count=1;}}if(count>=3)for(let k=BOARD_SIZE-count;k<BOARD_SIZE;k++)matched.add(`${k},${c}`);}return Array.from(matched).map(s=>{let [r,c]=s.split(',').map(Number);return {r,c}});}
+async function processMatches(matches){if(matches.length>=4)showCombo(matches.length);score+=matches.length*40*level;matches.forEach(({r,c})=>{let el=boardEl.children[r*BOARD_SIZE+c];if(el)el.classList.add('matched');});await sleep(350);let cols={};matches.forEach(({r,c})=>{if(!cols[c])cols[c]=[];cols[c].push(r);});for(let c in cols){let col=parseInt(c);let rows=cols[col].sort((a,b)=>b-a);for(let r of rows){for(let k=r;k>0;k--)board[k][col]=board[k-1][col];board[0][col]=Math.floor(Math.random()*CANDY_TYPES);}}updateUI();renderBoard();await sleep(100);}
+function checkGameState(){if(score>=target){showLevelComplete();}else if(moves<=0){showToast('Out of moves! Try again');setTimeout(()=>{initGame();},1200);}}
+function showLevelComplete(){document.getElementById('modalTitle').textContent=`Level ${level} Complete!`;document.getElementById('modalScore').textContent=`Score: ${score} / ${target}`;levelModal.classList.remove('hidden');}
+function showLockedLevel(nextLevel){document.getElementById('lockedLevel').textContent=nextLevel;lockedModal.classList.remove('hidden');}
+function updateUI(){scoreTxt.textContent=score;movesTxt.textContent=moves;let pct=Math.min(100,Math.floor((score/target)*100));progressFill.style.width=pct+'%';}
+
+// === PLAYGAMA ADS - FIXED FOR PLAYGAMA TEST ===
+function showInterstitialAd(callback){
   try{
-    if(window.playgamaBridge){
-      bridge = window.playgamaBridge;
-      await bridge.initialize();
-      console.log('Bridge Ready');
+    if(window.bridge && bridge.advertisement){
+      bridge.advertisement.showInterstitial().then(()=>{ if(callback) callback(); }).catch(()=>{ if(callback) callback(); });
+    } else {
+      if(callback) callback();
     }
-  }catch(e){ console.log('Bridge error', e); }
-}
-initBridge();
-
-// ===== TOAST =====
-function showToast(msg){
-  let t = document.getElementById('toast');
-  if(!t){
-    t = document.createElement('div');
-    t.id = 'toast';
-    t.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:20px;z-index:9999;font-size:14px;';
-    document.body.appendChild(t);
-  }
-  t.textContent = msg;
-  t.style.display = 'block';
-  setTimeout(()=>{ t.style.display='none'; }, 2500);
+  }catch(e){ if(callback) callback(); }
 }
 
-// ===== ADS - CORRECT LOGIC =====
-// Reward sirf tabhi milega jab ad PURA dekha ho
 function showRewardedAd(onSuccess){
-  if(!bridge || !bridge.advertisement){
-    showToast('Ad nahi chala, try again!');
-    return;
-  }
-  bridge.advertisement.showRewarded().then((result)=>{
-    // Playgama 'completed' bhejta hai jab ad pura dekha ho
-    // 'closed' / 'skipped' aaye to reward MAT do
-    if(result === 'completed' || result === true || result === 'rewarded' || (result && result.state === 'completed')){
-      onSuccess();
-    } else {
-      showToast('Ad pura dekho, reward nahi mila!');
-    }
-  }).catch(()=>{
-    showToast('Ad nahi chala, try again!');
-  });
-}
-
-function showInterstitialAd(onDone){
-  if(!bridge || !bridge.advertisement){
-    if(onDone) onDone();
-    return;
-  }
   try{
-    bridge.advertisement.showInterstitial().then(()=>{
-      if(onDone) onDone();
-    }).catch(()=>{
-      if(onDone) onDone();
-    });
-  }catch(e){
-    if(onDone) onDone();
-  }
-}
-
-// ===== GAME LOGIC =====
-function createBoard(){
-  board = [];
-  for(let r=0;r<BOARD_SIZE;r++){
-    let row=[];
-    for(let c=0;c<BOARD_SIZE;c++){
-      row.push(CANDIES[Math.floor(Math.random()*CANDIES.length)]);
-    }
-    board.push(row);
-  }
-}
-
-function renderBoard(){
-  const el = document.getElementById('board');
-  if(!el) return;
-  el.innerHTML = '';
-  el.style.display = 'grid';
-  el.style.gridTemplateColumns = `repeat(${BOARD_SIZE}, 1fr)`;
-  el.style.gap = '4px';
-  for(let r=0;r<BOARD_SIZE;r++){
-    for(let c=0;c<BOARD_SIZE;c++){
-      let div = document.createElement('div');
-      div.textContent = board[r][c];
-      div.style.cssText = 'font-size:28px;text-align:center;background:#fff;border-radius:10px;padding:6px;cursor:pointer;';
-      div.onclick = ()=> onCandyClick(r,c,div);
-      el.appendChild(div);
-    }
-  }
-}
-
-function onCandyClick(r,c,div){
-  if(moves<=0) return;
-  if(!selected){
-    selected = {r,c};
-    div.style.outline = '3px solid #ff4081';
-    return;
-  }
-  // Swap
-  let temp = board[r][c];
-  board[r][c] = board[selected.r][selected.c];
-  board[selected.r][selected.c] = temp;
-  selected = null;
-  moves--;
-  score += 50;
-  updateUI();
-  renderBoard();
-  checkWinLose();
-}
-
-function updateUI(){
-  let lv = document.getElementById('levelText') || document.getElementById('level');
-  let mv = document.getElementById('movesText') || document.getElementById('moves');
-  let sc = document.getElementById('scoreText') || document.getElementById('score');
-  if(lv) lv.textContent = 'Level ' + level;
-  if(mv) mv.textContent = 'Moves: ' + moves;
-  if(sc) sc.textContent = 'Score: ' + score;
-}
-
-function checkWinLose(){
-  if(score >= targetScore){
-    showWinPopup();
-  } else if(moves<=0){
-    showToast('Moves khatam! +50 Moves ke liye ad dekho 🎁');
-  }
-}
-
-function showWinPopup(){
-  let popup = document.getElementById('winPopup');
-  if(popup){
-    popup.style.display = 'flex';
-  } else {
-    showToast('Level Complete! 🎉');
-    nextLevel();
-  }
-}
-
-// ===== LEVEL & LOCK =====
-function isLevelLocked(lv){
-  if((lv===5 || lv===10 || lv===15) && !unlockedLevels.includes(lv)){
-    return true;
-  }
-  return false;
-}
-
-function showLockedPopup(lv){
-  let popup = document.getElementById('lockedPopup');
-  if(!popup){
-    popup = document.createElement('div');
-    popup.id = 'lockedPopup';
-    popup.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;';
-    popup.innerHTML = `
-      <div style="background:#fff;padding:25px;border-radius:20px;text-align:center;max-width:300px;">
-        <h2>🔒 Level ${lv} Locked</h2>
-        <p>Unlock karne ke liye Ad dekho</p>
-        <button id="unlockBtn" style="background:#ff4081;color:#fff;border:none;padding:12px 20px;border-radius:12px;font-size:16px;">📺 Watch Ad to Unlock</button>
-        <br><br>
-        <button id="closeLockBtn" style="background:#eee;border:none;padding:8px 16px;border-radius:10px;">Close</button>
-      </div>`;
-    document.body.appendChild(popup);
-  } else {
-    popup.querySelector('h2').textContent = '🔒 Level '+lv+' Locked';
-    popup.style.display = 'flex';
-  }
-  document.getElementById('unlockBtn').onclick = ()=>{
-    showRewardedAd(()=>{
-      unlockedLevels.push(lv);
-      localStorage.setItem('unlockedLevels', JSON.stringify(unlockedLevels));
-      popup.style.display = 'none';
-      showToast('Level '+lv+' Unlocked! 🎉');
-      startLevel(lv);
-    });
-  };
-  document.getElementById('closeLockBtn').onclick = ()=>{ popup.style.display='none'; };
-}
-
-function startLevel(lv){
-  level = lv;
-  score = 0;
-  moves = 20 + lv * 2;
-  targetScore = 500 + (lv-1)*200;
-  if(isLevelLocked(lv)){
-    showLockedPopup(lv);
-    return;
-  }
-  createBoard();
-  renderBoard();
-  updateUI();
-}
-
-function nextLevel(){
-  let next = level + 1;
-  // Next pe Interstitial Ad
-  showInterstitialAd(()=>{
-    if(isLevelLocked(next)){
-      showLockedPopup(next);
-    } else {
-      startLevel(next);
-    }
-    let popup = document.getElementById('winPopup');
-    if(popup) popup.style.display = 'none';
-  });
-}
-
-// ===== BUTTONS =====
-window.addEventListener('DOMContentLoaded', ()=>{
-  // Free Moves Button - Rewarded Ad ke liye sabse easy jagah
-  let freeBtn = document.getElementById('freeMovesBtn');
-  if(freeBtn){
-    freeBtn.onclick = ()=>{
-      showRewardedAd(()=>{
-        moves += 50;
-        updateUI();
-        showToast('🎁 +50 Moves Mil Gaye!');
+    if(window.bridge && bridge.advertisement){
+      bridge.advertisement.showRewarded().then((res)=>{
+        // FIX: Sirf tabhi reward do jab ad PURA dekha ho
+        // res = 'completed' matlab pura dekha, 'closed' matlab beech me band kiya
+        if(res === 'completed' || res === true || res === 'rewarded' || (res && res.state === 'completed')){
+          onSuccess();
+        } else {
+          document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
+          showToast('Ad pura dekho, reward nahi mila!');
+        }
+      }).catch(()=>{
+        document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
+        showToast('Ad nahi chala, try again!');
       });
-    };
+    } else {
+      // Bridge nahi hai to reward MAT do - pehle yaha onSuccess() tha jo galat tha
+      document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
+      showToast('Ad nahi chala!');
+    }
+  }catch(e){
+    document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
+    showToast('Ad nahi chala!');
   }
+}
 
-  // Next Button
-  let nextBtn = document.getElementById('nextBtn') || document.getElementById('nextLevelBtn');
-  if(nextBtn){
-    nextBtn.onclick = ()=> nextLevel();
+function onUnlockSuccess(){lockedModal.classList.add('hidden');level++;initGame();showToast('🔓 Galaxy Unlocked! +50 Moves');moves+=50;updateUI();}
+function showToast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+function showCombo(count){let el=document.getElementById('combo');el.textContent=count>=5?`GALAXY COMBO x${count}!`:`COMBO x${count}!`;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),800);}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// Next Level pe Interstitial Ad
+document.getElementById('nextBtn').onclick=()=>{
+  levelModal.classList.add('hidden');
+  showInterstitialAd(()=>{
+    let next=level+1;
+    if(next%5==0){showLockedLevel(next);}else{level=next;initGame();}
+  });
+};
+
+// Unlock pe Rewarded Ad
+document.getElementById('unlockBtn').onclick=()=>{
+  document.getElementById('unlockBtn').textContent='⏳ Loading Ad...';
+  showRewardedAd(()=>{
+    document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
+    onUnlockSuccess();
+  });
+};
+
+document.getElementById('hintBtn').onclick=()=>{
+  let hints=findHint();
+  if(hints){
+    let [a,b]=hints;
+    let el1=boardEl.children[a.r*BOARD_SIZE+a.c];
+    let el2=boardEl.children[b.r*BOARD_SIZE+b.c];
+    el1.classList.add('hint');el2.classList.add('hint');
+    setTimeout(()=>{el1.classList.remove('hint');el2.classList.remove('hint');},1600);
+  } else {
+    showToast('No hints, shuffling...');shuffleBoard();
   }
+};
 
-  // Hint Button
-  let hintBtn = document.getElementById('hintBtn');
-  if(hintBtn){
-    hintBtn.onclick = ()=> showToast('Try same candies ko paas me lao!');
-  }
+document.getElementById('shuffleBtn').onclick=()=>{shuffleBoard();};
 
-  // Shuffle Button
-  let shuffleBtn = document.getElementById('shuffleBtn');
-  if(shuffleBtn){
-    shuffleBtn.onclick = ()=>{
-      createBoard();
-      renderBoard();
-      showToast('Board Shuffle ho gaya!');
-    };
-  }
-
-  startLevel(1);
-});
+function findHint(){for(let r=0;r<BOARD_SIZE;r++)for(let c=0;c<BOARD_SIZE;c++){let dirs=[[0,1],[1,0]];for(let [dr,dc]of dirs){let nr=r+dr,nc=c+dc;if(nr>=BOARD_SIZE||nc>=BOARD_SIZE)continue;swap(r,c,nr,nc);if(findAllMatches().length>0){swap(r,c,nr,nc);return[{r,c},{r:nr,c:nc}];}swap(r,c,nr,nc);}}return null;}
+function shuffleBoard(){createBoard();renderBoard();showToast('Board Shuffled');}
+initGame();
