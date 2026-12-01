@@ -18,7 +18,7 @@ function showLevelComplete(){document.getElementById('modalTitle').textContent=`
 function showLockedLevel(nextLevel){document.getElementById('lockedLevel').textContent=nextLevel;lockedModal.classList.remove('hidden');}
 function updateUI(){scoreTxt.textContent=score;movesTxt.textContent=moves;let pct=Math.min(100,Math.floor((score/target)*100));progressFill.style.width=pct+'%';}
 
-// === PLAYGAMA ADS - FIXED FOR PLAYGAMA TEST ===
+// === PLAYGAMA ADS - FINAL FIXED ===
 function showInterstitialAd(callback){
   try{
     if(window.bridge && bridge.advertisement){
@@ -31,21 +31,23 @@ function showInterstitialAd(callback){
 
 function showRewardedAd(onSuccess){
   try{
+    if(!window.bridge || !bridge.advertisement){
+      showToast('Ad nahi chala!');
+      return;
+    }
     bridge.advertisement.showRewarded().then((res)=>{
-      // Beech me band hua to hi roko
-      if(res === 'closed' || res === 'skipped'){
+      if(res === 'closed' || res === 'skipped' || res === false){
         showToast('Ad pura dekho!');
       } else {
         onSuccess();
       }
-    }).catch(()=>{
-      showToast('Ad nahi chala!');
+    }).catch((err)=>{
+      if(err === 'closed' || err === 'skipped'){
+        showToast('Ad pura dekho!');
+      } else {
+        onSuccess();
+      }
     });
-    // Safety: Agar Playgama ka promise atak jaye to 2 sec me button wapas normal kar do
-    setTimeout(()=>{
-      let b = document.getElementById('unlockBtn');
-      if(b) b.textContent = '🔓 Unlock Now';
-    }, 2000);
   }catch(e){
     showToast('Ad nahi chala!');
   }
@@ -65,11 +67,9 @@ document.getElementById('nextBtn').onclick=()=>{
   });
 };
 
-// Unlock pe Rewarded Ad
+// Unlock pe Rewarded Ad - NO Loading Ad Here
 document.getElementById('unlockBtn').onclick=()=>{
-  document.getElementById('unlockBtn').textContent='⏳ Loading Ad...';
   showRewardedAd(()=>{
-    document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
     onUnlockSuccess();
   });
 };
