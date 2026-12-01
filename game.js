@@ -30,19 +30,25 @@ function showInterstitialAd(callback){
 }
 
 function showRewardedAd(onSuccess){
-  document.getElementById('unlockBtn').textContent = '⏳ Loading Ad...';
-  bridge.advertisement.showRewarded().then((res)=>{
-    // Sirf jab ad beech me band ho, tabhi roko
-    // Baaki har case me - pura dekha, khaali aaya, kuch bhi aaya - UNLOCK KAR DO
-    if(res === 'closed' || res === 'skipped'){
-      document.getElementById('unlockBtn').textContent = '🔓 Unlock Now';
-      showToast('Ad pura dekho!');
-    } else {
-      onSuccess(); // <-- Ye hi Level 5 kholega
-    }
-  }).catch(()=>{
-    document.getElementById('unlockBtn').textContent = '🔓 Unlock Now';
-  });
+  try{
+    bridge.advertisement.showRewarded().then((res)=>{
+      // Beech me band hua to hi roko
+      if(res === 'closed' || res === 'skipped'){
+        showToast('Ad pura dekho!');
+      } else {
+        onSuccess();
+      }
+    }).catch(()=>{
+      showToast('Ad nahi chala!');
+    });
+    // Safety: Agar Playgama ka promise atak jaye to 2 sec me button wapas normal kar do
+    setTimeout(()=>{
+      let b = document.getElementById('unlockBtn');
+      if(b) b.textContent = '🔓 Unlock Now';
+    }, 2000);
+  }catch(e){
+    showToast('Ad nahi chala!');
+  }
 }
 
 function onUnlockSuccess(){lockedModal.classList.add('hidden');level++;initGame();showToast('🔓 Galaxy Unlocked! +50 Moves');moves+=50;updateUI();}
