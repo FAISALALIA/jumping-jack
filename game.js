@@ -33,20 +33,19 @@ function showRewardedAd(onSuccess){
   try{
     if(window.bridge && bridge.advertisement){
       bridge.advertisement.showRewarded().then((res)=>{
-        // FIX: Sirf tabhi reward do jab ad PURA dekha ho
-        // res = 'completed' matlab pura dekha, 'closed' matlab beech me band kiya
-        if(res === 'completed' || res === true || res === 'rewarded' || (res && res.state === 'completed')){
-          onSuccess();
-        } else {
+        // Sirf 'closed' / 'skipped' aaye to hi reward MAT do
+        // Baaki sab case me - completed, rewarded, empty, undefined - reward DO
+        if(res === 'closed' || res === 'skipped' || (res && res.state === 'closed') || (res && res.state === 'skipped')){
           document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
           showToast('Ad pura dekho, reward nahi mila!');
+        } else {
+          onSuccess();
         }
       }).catch(()=>{
         document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
         showToast('Ad nahi chala, try again!');
       });
     } else {
-      // Bridge nahi hai to reward MAT do - pehle yaha onSuccess() tha jo galat tha
       document.getElementById('unlockBtn').textContent='🔓 Unlock Now';
       showToast('Ad nahi chala!');
     }
