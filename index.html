@@ -54,6 +54,7 @@
   if (window.bridge) {
     bridge.initialize().then(() => {
       console.log('Playgama Bridge Ready!');
+      bridge.platform.sendMessage('game_ready');
     });
   }
 </script>
