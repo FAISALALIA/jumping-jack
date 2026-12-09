@@ -1,63 +1,36 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gummy Galaxy - Candy Crush</title>
-<link rel="stylesheet" href="style.css">
-<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+<title>Mera Music</title>
+<style>
+body { text-align: center; font-family: sans-serif; margin-top: 100px; background: #111; color: white; }
+button { padding: 15px 30px; font-size: 20px; background: #00ff88; border: none; border-radius: 10px; cursor: pointer; }
+</style>
 </head>
 <body>
-<div class="app">
-  <div class="header">
-    <div class="logo"><span class="logo-icon">🍬</span> GUMMY GALAXY</div>
-    <div class="stats">
-      <div class="stat"><span>LEVEL</span><b id="levelTxt">1</b></div>
-      <div class="stat"><span>SCORE</span><b id="scoreTxt">0</b></div>
-      <div class="stat"><span>MOVES</span><b id="movesTxt">25</b></div>
-    </div>
-  </div>
-  <div class="progress-wrap">
-    <div class="progress-bar"><div id="progressFill"></div></div>
-    <div class="target">Target: <b id="targetTxt">800</b></div>
-  </div>
-  <div class="board-container">
-    <div id="board" class="board"></div>
-    <div id="combo" class="combo">COMBO x2!</div>
-  </div>
-  <div class="bottom-panel">
-    <div class="controls">
-      <button id="hintBtn">💡 Hint</button>
-      <button id="shuffleBtn">🔀 Shuffle</button>
-    </div>
-  </div>
-  <div id="levelModal" class="modal hidden">
-    <div class="modal-card">
-      <div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
-      <h2 id="modalTitle">Level Complete!</h2>
-      <p id="modalScore">Score: 1200</p>
-      <button id="nextBtn" class="primary-btn">Next Level 🚀</button>
-    </div>
-  </div>
-  <div id="lockedModal" class="modal hidden">
-    <div class="modal-card locked-card">
-      <div class="lock-icon">🔒</div>
-      <h2>Level <span id="lockedLevel">5</span> Locked!</h2>
-      <p>Continue your journey to unlock this Galaxy!</p>
-      <div class="reward-preview">🎁 +50 Moves + Bomb Booster</div>
-      <button id="unlockBtn" class="primary-btn reward-btn">🔓 Unlock Now</button>
-    </div>
-  </div>
-  <div id="toast" class="toast"></div>
-</div>
+<h1>🎵 Mera Code Wala Music 🎵</h1>
+<button onclick="playMusic()">Play Karo</button>
+
 <script>
-  if (window.bridge) {
-    bridge.initialize().then(() => {
-      console.log('Playgama Bridge Ready!');
-      bridge.platform.sendMessage('game_ready');
-    });
-  }
+function playNote(freq, time, duration) {
+  let audio = new (window.AudioContext || window.webkitAudioContext)();
+  let osc = audio.createOscillator();
+  let gain = audio.createGain();
+  osc.connect(gain);
+  gain.connect(audio.destination);
+  osc.frequency.value = freq;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(0.5, audio.currentTime);
+  osc.start(audio.currentTime + time);
+  osc.stop(audio.currentTime + time + duration);
+}
+
+function playMusic() {
+  let notes = [262, 294, 330, 349, 392, 349, 330, 294, 262];
+  notes.forEach((freq, i) => {
+    playNote(freq, i * 0.4, 0.35);
+  });
+}
 </script>
-<script src="game.js"></script>
 </body>
 </html>
