@@ -32,5 +32,15 @@ function playMusic() {
   });
 }
 </script>
+  <button onclick="speak()">Bolo</button>
+
+<script>
+function speak() {
+  let msg = new SpeechSynthesisUtterance("Hello bhai, kaise ho?");
+  msg.lang = 'hi-IN';
+  msg.rate = 1;
+  window.speechSynthesis.speak(msg);
+}
+</script>
 </body>
 </html>
