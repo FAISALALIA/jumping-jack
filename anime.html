@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body{margin:0; overflow:hidden; background:#87CEEB;}
+  .sun{width:80px;height:80px;background:yellow;border-radius:50%;position:absolute;top:30px;left:50px;box-shadow:0 0 40px yellow;}
+  .cloud{width:120px;height:40px;background:white;border-radius:20px;position:absolute;top:60px;animation:move 10s linear infinite;}
+  @keyframes move{from{left:-150px} to{left:100%}}
+  .ground{width:100%;height:120px;background:green;position:absolute;bottom:0;}
+  .boy{width:50px;height:80px;background:orange;position:absolute;bottom:100px;left:100px;border-radius:10px;animation:walk 3s linear infinite;}
+  @keyframes walk{0%{left:0}100%{left:90%}}
+</style>
+</head>
+<body>
+  <div class="sun"></div>
+  <div class="cloud"></div>
+  <div class="ground"></div>
+  <div class="boy">😊</div>
+</body>
+</html>
